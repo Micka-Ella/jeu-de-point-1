@@ -14,6 +14,7 @@ namespace jeu_de_point
         private DessinateurJeu dessinateur = null!;
         private MenuUI menuUI = null!;
         private AnimationTir animationTir = null!;
+        private readonly Dictionary<int, Dictionary<(int Col, int Row), int>> pointsRecuperablesParJoueur = new();
 
         private EtatEcran etatEcran = EtatEcran.MenuPrincipal;
 
@@ -71,6 +72,12 @@ namespace jeu_de_point
                 new Canon(Color.FromArgb(224, 108, 117), estGauche: true),
                 new Canon(Color.FromArgb(74, 144, 226), estGauche: false)
             ];
+
+            pointsRecuperablesParJoueur.Clear();
+            for (int i = 0; i < joueurs.Length; i++)
+            {
+                pointsRecuperablesParJoueur[i] = new Dictionary<(int Col, int Row), int>();
+            }
 
             indexJoueurCourant = 0;
         }
@@ -204,15 +211,7 @@ namespace jeu_de_point
             if (!grille.PeutPoserPoint(intersection.Col, intersection.Row)) return;
 
             var joueur = JoueurCourant;
-            grille.PoserPoint(intersection.Col, intersection.Row, joueur);
-
-            if (grille.TryTrouverAlignementCinq(intersection, joueur, out var ligne))
-            {
-                if (grille.AjouterLigneAlignementSiNouvelle(ligne))
-                {
-                    joueur.AjouterPoint();
-                }
-            }
+            PoserPointEtEvaluerAlignement(intersection, joueur);
 
             SauvegarderAction("ClicSouris", new Dictionary<string, object?>
             {
@@ -268,28 +267,47 @@ namespace jeu_de_point
         private void ExecuterTir(int puissance)
         {
             var canon = CanonCourant;
+            var tireur = JoueurCourant;
             int cibleCol = canon.CalculerColonneImpact(puissance, grille.NombreLignes);
             int cibleRow = canon.PositionY;
             var cible = (Col: cibleCol, Row: cibleRow);
 
             animationTir.Demarrer(indexJoueurCourant, cibleCol, cibleRow);
 
+            bool pointAdverseRetire = false;
+            bool pointRestaure = false;
+
             if (grille.PointsPoses.TryGetValue(cible, out var joueurTouche))
             {
-                var tireur = JoueurCourant;
                 bool pointAdverse = !ReferenceEquals(joueurTouche, tireur);
 
                 if (pointAdverse && !grille.PointEstProtege(cible, joueurTouche))
                 {
                     grille.RetirerPoint(cible.Col, cible.Row);
+                    pointAdverseRetire = true;
+
+                    int indexJoueurTouche = Array.FindIndex(joueurs, j => ReferenceEquals(j, joueurTouche));
+                    if (indexJoueurTouche >= 0)
+                    {
+                        EnregistrerPointSupprime(indexJoueurTouche, cible);
+                    }
                 }
+            }
+
+            // Un point supprime precedemment peut etre ramene a la vie en tirant sa case.
+            if (!grille.PointsPoses.ContainsKey(cible) && ConsommerPointRecuperable(indexJoueurCourant, cible))
+            {
+                PoserPointEtEvaluerAlignement(cible, tireur);
+                pointRestaure = true;
             }
 
             SauvegarderAction("Tir", new Dictionary<string, object?>
             {
                 ["Puissance"] = puissance,
                 ["ColonneImpact"] = cibleCol,
-                ["LigneImpact"] = cibleRow
+                ["LigneImpact"] = cibleRow,
+                ["PointAdverseRetire"] = pointAdverseRetire,
+                ["PointRestaure"] = pointRestaure
             });
 
             PasserAuJoueurSuivant();
@@ -300,6 +318,60 @@ namespace jeu_de_point
         {
             sauvegarde.SauvegarderAction(indexJoueurCourant, typeAction, details,
                 grille, joueurs, canons, indexJoueurCourant);
+        }
+
+        private void PoserPointEtEvaluerAlignement((int Col, int Row) position, Joueur joueur)
+        {
+            grille.PoserPoint(position.Col, position.Row, joueur);
+
+            if (grille.TryTrouverAlignementCinq(position, joueur, out var ligne))
+            {
+                if (grille.AjouterLigneAlignementSiNouvelle(ligne))
+                {
+                    joueur.AjouterPoint();
+                }
+            }
+        }
+
+        private void EnregistrerPointSupprime(int joueurIndex, (int Col, int Row) position)
+        {
+            if (!pointsRecuperablesParJoueur.TryGetValue(joueurIndex, out var pointsJoueur))
+            {
+                pointsJoueur = new Dictionary<(int Col, int Row), int>();
+                pointsRecuperablesParJoueur[joueurIndex] = pointsJoueur;
+            }
+
+            if (!pointsJoueur.TryGetValue(position, out int compteur))
+            {
+                pointsJoueur[position] = 1;
+                return;
+            }
+
+            pointsJoueur[position] = compteur + 1;
+        }
+
+        private bool ConsommerPointRecuperable(int joueurIndex, (int Col, int Row) position)
+        {
+            if (!pointsRecuperablesParJoueur.TryGetValue(joueurIndex, out var pointsJoueur))
+            {
+                return false;
+            }
+
+            if (!pointsJoueur.TryGetValue(position, out int compteur) || compteur <= 0)
+            {
+                return false;
+            }
+
+            if (compteur == 1)
+            {
+                pointsJoueur.Remove(position);
+            }
+            else
+            {
+                pointsJoueur[position] = compteur - 1;
+            }
+
+            return true;
         }
 
         #endregion
