@@ -16,6 +16,29 @@ namespace jeu_de_point
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
+            var cardRect = new RectangleF(geo.StartX - 14, geo.StartY - 14, geo.GridSize + 28, geo.GridSize + 28);
+            var gridRect = new RectangleF(geo.StartX, geo.StartY, geo.GridSize, geo.GridSize);
+
+            using (var shadowPath = CreerRectangleArrondi(new RectangleF(cardRect.X + 6, cardRect.Y + 8, cardRect.Width, cardRect.Height), 24f))
+            using (var shadowBrush = new SolidBrush(Color.FromArgb(28, 0, 0, 0)))
+            {
+                g.FillPath(shadowBrush, shadowPath);
+            }
+
+            using (var cardPath = CreerRectangleArrondi(cardRect, 24f))
+            using (var cardBrush = new SolidBrush(Color.White))
+            using (var cardPen = new Pen(Color.FromArgb(224, 233, 244), 1.4f))
+            {
+                g.FillPath(cardBrush, cardPath);
+                g.DrawPath(cardPen, cardPath);
+            }
+
+            using (var fond = new SolidBrush(Theme.CouleurFondMenuPrincipal))
+            using (var gridPath = CreerRectangleArrondi(gridRect, 10f))
+            {
+                g.FillPath(fond, gridPath);
+            }
+
             DessinerLignesGrille(g, grille.NombreLignes, geo);
             DessinerPoints(g, grille.PointsPoses, geo);
             DessinerLignesAlignement(g, grille.LignesAlignements, geo);
@@ -23,7 +46,7 @@ namespace jeu_de_point
 
         private void DessinerLignesGrille(Graphics g, int gridLines, GeometrieGrille geo)
         {
-            using var pen = new Pen(Color.LightGray, 2.4f) { DashStyle = DashStyle.Solid };
+            using var pen = new Pen(Color.FromArgb(210, Theme.CouleurLignesGrille), 1f) { DashStyle = DashStyle.Solid };
 
             for (int i = 0; i < gridLines; i++)
             {
@@ -81,8 +104,9 @@ namespace jeu_de_point
         {
             using var brushCanon = new SolidBrush(Color.FromArgb(Theme.CanonOpaciteFond, couleur));
             using var penCanon = new Pen(couleur, Theme.CanonEpaisseurBordure);
-            g.FillRectangle(brushCanon, rectCanon);
-            g.DrawRectangle(penCanon, rectCanon);
+            using var canonPath = CreerRectangleArrondi(rectCanon, 9f);
+            g.FillPath(brushCanon, canonPath);
+            g.DrawPath(penCanon, canonPath);
 
             float y = rectCanon.Top + (yGrille * step);
             y = Math.Clamp(y, rectCanon.Top, rectCanon.Bottom);
@@ -90,13 +114,13 @@ namespace jeu_de_point
             using var penIndicateur = new Pen(couleur, Theme.CanonEpaisseurIndicateur);
             g.DrawLine(penIndicateur, rectCanon.Left, y, rectCanon.Right, y);
 
-            float xPoint = estGauche ? rectCanon.Left - 8 : rectCanon.Right + 8;
+            float xPoint = estGauche ? rectCanon.Left - 10 : rectCanon.Right + 10;
             using var brushPoint = new SolidBrush(couleur);
-            g.FillEllipse(brushPoint, xPoint - 5, y - 5, 10, 10);
+            g.FillEllipse(brushPoint, xPoint - 6, y - 6, 12, 12);
 
             string texte = $"Y: {yGrille}";
             SizeF tailleTexte = g.MeasureString(texte, fontCanon);
-            float xTexte = estGauche ? rectCanon.Left - tailleTexte.Width - 14 : rectCanon.Right + 14;
+            float xTexte = estGauche ? rectCanon.Left - tailleTexte.Width - 18 : rectCanon.Right + 18;
             float yTexte = y - (tailleTexte.Height / 2f);
             g.DrawString(texte, fontCanon, brushPoint, xTexte, yTexte);
         }
@@ -134,73 +158,134 @@ namespace jeu_de_point
             }
 
             using var fontScore = new Font(baseFont.FontFamily, Theme.ScoreTaillePolice, FontStyle.Bold);
-            float espace = Theme.ScoreEspacementJoueurs;
-            float largeurTotale = 0f;
+            float ligneH = g.MeasureString("Ag", fontScore).Height;
+            float largeurTexteMax = 0f;
 
             foreach (var joueur in joueurs)
             {
-                string nom = joueur.Nom;
-                string valeur = $": {joueur.Score}";
-                largeurTotale += g.MeasureString(nom, fontScore).Width;
-                largeurTotale += g.MeasureString(valeur, fontScore).Width;
+                string ligne = $"{joueur.Nom} : {joueur.Score}";
+                largeurTexteMax = Math.Max(largeurTexteMax, g.MeasureString(ligne, fontScore).Width);
             }
 
-            if (joueurs.Length > 1)
+            float chipW = largeurTexteMax + 34f;
+            float chipH = (joueurs.Length * ligneH) + ((joueurs.Length - 1) * 8f) + 24f;
+            float chipX = geo.StartX + geo.GridSize + Theme.CanonEspacement + Theme.CanonLargeur + 48f;
+            float chipY = Theme.HudMargeHaut;
+
+            RectangleF zoneVisible = g.VisibleClipBounds;
+            chipX = Math.Min(chipX, zoneVisible.Width - chipW - 8f);
+
+            using (var chipPath = CreerRectangleArrondi(new RectangleF(chipX, chipY, chipW, chipH), 16f))
+            using (var chipShadowPath = CreerRectangleArrondi(new RectangleF(chipX + 2, chipY + 4, chipW, chipH), 16f))
+            using (var chipShadow = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
+            using (var chipBrush = new SolidBrush(Color.FromArgb(246, 250, 255)))
+            using (var chipPen = new Pen(Color.FromArgb(220, 230, 242), 1f))
             {
-                largeurTotale += espace * (joueurs.Length - 1);
+                g.FillPath(chipShadow, chipShadowPath);
+                g.FillPath(chipBrush, chipPath);
+                g.DrawPath(chipPen, chipPath);
             }
 
-            float x = geo.StartX + ((geo.GridSize - largeurTotale) / 2f);
-            float y = Math.Max(8f, geo.StartY - fontScore.Height - 12f);
-
-            using var brushValeur = new SolidBrush(foreColor);
+            float texteX = chipX + 16f;
+            float texteY = chipY + 12f;
+            using var brushValeur = new SolidBrush(Theme.CouleurTextePrincipal);
             foreach (var joueur in joueurs)
             {
                 string nom = joueur.Nom;
                 string valeur = $": {joueur.Score}";
 
                 using var brushNom = new SolidBrush(joueur.Couleur);
-                g.DrawString(nom, fontScore, brushNom, x, y);
-                x += g.MeasureString(nom, fontScore).Width;
+                g.DrawString(nom, fontScore, brushNom, texteX, texteY);
+                float largeurNom = g.MeasureString(nom, fontScore).Width;
+                g.DrawString(valeur, fontScore, brushValeur, texteX + largeurNom, texteY);
 
-                g.DrawString(valeur, fontScore, brushValeur, x, y);
-                x += g.MeasureString(valeur, fontScore).Width + espace;
+                texteY += ligneH + 8f;
             }
         }
 
         public void DessinerHUD(Graphics g, Joueur joueurCourant)
         {
             using var fontInfo = new Font(baseFont.FontFamily, Theme.HudTaillePolice, FontStyle.Bold);
+            using var fontTitre = new Font(baseFont.FontFamily, Theme.HudTaillePolice + 0.8f, FontStyle.Bold);
 
+            string texteTourPrefixe = "Actif: ";
+            string texteTourJoueur = joueurCourant.Nom;
             string[] informations =
             [
-                $"Tour: {joueurCourant.Nom}",
-                "Fleches Haut/Bas: deplacer Y canon",
-                "CTRL + 1..9: Tir (puissance)"
+                "Fleches Haut/Bas: deplace le canon",
+                "CTRL + 1 a 9: declenche un tir module"
             ];
-
-            var fonds = Theme.HudCouleursFond;
-            var bordures = Theme.HudCouleursBordure;
 
             float x = Theme.HudMargeGauche;
             float y = Theme.HudMargeHaut;
-            float largeurMax = informations.Max(texte => g.MeasureString(texte, fontInfo).Width) + (Theme.HudPaddingHorizontal * 2);
-            float hauteurBloc = g.MeasureString("Ag", fontInfo).Height + (Theme.HudPaddingVertical * 2);
+            float titreH = g.MeasureString("Ag", fontTitre).Height;
+            float ligneH = g.MeasureString("Ag", fontInfo).Height;
+            using var brushTourPrefixe = new SolidBrush(Theme.CouleurTextePrincipal);
+            using var brushTourJoueur = new SolidBrush(joueurCourant.Couleur);
 
-            for (int i = 0; i < informations.Length; i++)
+            float largeurTexteMax = Math.Max(
+                g.MeasureString("Guide express", fontTitre).Width,
+                Math.Max(g.MeasureString($"{texteTourPrefixe}{texteTourJoueur}", fontInfo).Width,
+                informations.Max(t => g.MeasureString(t, fontInfo).Width)));
+
+            float panelW = largeurTexteMax + (Theme.HudPaddingHorizontal * 2);
+            float panelH = (Theme.HudPaddingVertical * 2) + titreH + 6f + (ligneH * 3f) + (Theme.HudEspacementBlocs * 2f);
+
+            using (var panelShadowPath = CreerRectangleArrondi(new RectangleF(x + 3f, y + 6f, panelW, panelH), 14f))
+            using (var panelShadow = new SolidBrush(Color.FromArgb(22, 0, 0, 0)))
+            using (var panelPath = CreerRectangleArrondi(new RectangleF(x, y, panelW, panelH), 14f))
+            using (var panelBrush = new SolidBrush(Color.FromArgb(244, 249, 255)))
+            using (var panelPen = new Pen(Color.FromArgb(220, 231, 243), 1f))
             {
-                var rect = new RectangleF(x, y, largeurMax, hauteurBloc);
-                var fond = i < fonds.Length ? fonds[i] : fonds[0];
-                var bordure = i < bordures.Length ? bordures[i] : bordures[0];
-                DessinerBlocInfo(g, rect, informations[i], fond, bordure, fontInfo);
-                y += hauteurBloc + Theme.HudEspacementBlocs;
+                g.FillPath(panelShadow, panelShadowPath);
+                g.FillPath(panelBrush, panelPath);
+                g.DrawPath(panelPen, panelPath);
             }
+
+            float textX = x + Theme.HudPaddingHorizontal;
+            float textY = y + Theme.HudPaddingVertical;
+            using var brushTitre = new SolidBrush(Color.FromArgb(80, 95, 118));
+            g.DrawString("Guide express", fontTitre, brushTitre, textX, textY);
+
+            textY += titreH + 6f;
+
+            using var tourBullet = new SolidBrush(joueurCourant.Couleur);
+            g.FillEllipse(tourBullet, textX, textY + 4f, 8f, 8f);
+
+            float textTourX = textX + 14f;
+            g.DrawString(texteTourPrefixe, fontInfo, brushTourPrefixe, textTourX, textY);
+            float largeurPrefixe = g.MeasureString(texteTourPrefixe, fontInfo).Width;
+            g.DrawString(texteTourJoueur, fontInfo, brushTourJoueur, textTourX + largeurPrefixe, textY);
+
+            textY += ligneH + Theme.HudEspacementBlocs;
+            g.DrawString(informations[0], fontInfo, brushTourPrefixe, textX, textY);
+
+            textY += ligneH + Theme.HudEspacementBlocs;
+            g.DrawString(informations[1], fontInfo, brushTourPrefixe, textX, textY);
+        }
+
+        private GraphicsPath CreerRectangleArrondi(Rectangle rect, float rayon)
+        {
+            return CreerRectangleArrondi(new RectangleF(rect.X, rect.Y, rect.Width, rect.Height), rayon);
+        }
+
+        private GraphicsPath CreerRectangleArrondi(RectangleF rect, float rayon)
+        {
+            float r = Math.Max(1f, rayon);
+            float d = r * 2f;
+            var path = new GraphicsPath();
+            path.AddArc(rect.X, rect.Y, d, d, 180, 90);
+            path.AddArc(rect.Right - d, rect.Y, d, d, 270, 90);
+            path.AddArc(rect.Right - d, rect.Bottom - d, d, d, 0, 90);
+            path.AddArc(rect.X, rect.Bottom - d, d, d, 90, 90);
+            path.CloseFigure();
+            return path;
         }
 
         private void DessinerBlocInfo(Graphics g, RectangleF rect, string texte, Color fond, Color bordure, Font font)
         {
             using var brushFond = new SolidBrush(fond);
-            using var brushTexte = new SolidBrush(Color.FromArgb(240, 240, 240));
+            using var brushTexte = new SolidBrush(Theme.CouleurTextePrincipal);
 
             g.FillRectangle(brushFond, rect);
 
@@ -208,7 +293,6 @@ namespace jeu_de_point
             {
                 using var penBordure = new Pen(bordure, Theme.HudEpaisseurBordure);
                 g.DrawRectangle(penBordure, rect.X, rect.Y, rect.Width, rect.Height);
-                brushTexte.Color = Color.FromArgb(30, 30, 30);
             }
 
             g.DrawString(texte, font, brushTexte, rect.X + Theme.HudPaddingHorizontal, rect.Y + Theme.HudPaddingVertical);

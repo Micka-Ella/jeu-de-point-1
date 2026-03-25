@@ -22,6 +22,8 @@ namespace jeu_de_point
             InitializeComponent();
             DoubleBuffered = true;
             ResizeRedraw = true;
+            BackColor = Theme.CouleurFondMenuPrincipal;
+            ForeColor = Theme.CouleurTextePrincipal;
 
             InitialiserComposants();
             InitialiserEvenements();
@@ -60,14 +62,14 @@ namespace jeu_de_point
         {
             joueurs =
             [
-                new Joueur("Joueur 1", Color.Red),
-                new Joueur("Joueur 2", Color.Blue)
+                new Joueur("Joueur 1", Color.FromArgb(224, 108, 117)),
+                new Joueur("Joueur 2", Color.FromArgb(74, 144, 226))
             ];
 
             canons =
             [
-                new Canon(Color.Red, estGauche: true),
-                new Canon(Color.Blue, estGauche: false)
+                new Canon(Color.FromArgb(224, 108, 117), estGauche: true),
+                new Canon(Color.FromArgb(74, 144, 226), estGauche: false)
             ];
 
             indexJoueurCourant = 0;

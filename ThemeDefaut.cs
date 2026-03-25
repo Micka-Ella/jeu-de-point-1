@@ -7,23 +7,25 @@ namespace jeu_de_point
     public class ThemeDefaut : ITheme
     {
         // Couleurs de fond
-        public virtual Color CouleurFondMenuPrincipal => Color.FromArgb(240, 246, 255);
-        public virtual Color CouleurFondConfiguration => Color.FromArgb(245, 250, 255);
-        public virtual Color CouleurFondChargement => Color.FromArgb(245, 250, 255);
+        public virtual Color CouleurFondMenuPrincipal => Color.FromArgb(249, 249, 251);
+        public virtual Color CouleurFondConfiguration => Color.FromArgb(249, 249, 251);
+        public virtual Color CouleurFondChargement => Color.FromArgb(249, 249, 251);
         public virtual Color CouleurFondCarte => Color.White;
+        public virtual Color CouleurTextePrincipal => Color.FromArgb(51, 51, 51);
+        public virtual Color CouleurLignesGrille => Color.FromArgb(226, 232, 240);
 
         // Couleurs des boutons
-        public virtual Color CouleurBoutonPrimaire => Color.FromArgb(38, 112, 233);
-        public virtual Color CouleurBoutonSecondaire => Color.FromArgb(92, 138, 214);
-        public virtual Color CouleurBoutonSucces => Color.FromArgb(39, 166, 117);
+        public virtual Color CouleurBoutonPrimaire => Color.FromArgb(74, 144, 226);
+        public virtual Color CouleurBoutonSecondaire => Color.FromArgb(208, 225, 249);
+        public virtual Color CouleurBoutonSucces => Color.FromArgb(74, 144, 226);
         public virtual Color CouleurBoutonDanger => Color.FromArgb(200, 60, 60);
-        public virtual Color CouleurBoutonNeutre => Color.FromArgb(88, 105, 128);
+        public virtual Color CouleurBoutonNeutre => Color.FromArgb(160, 174, 192);
         public virtual Color CouleurTexteBouton => Color.White;
 
         // Couleurs des textes
-        public virtual Color CouleurTitrePrincipal => Color.FromArgb(32, 63, 110);
-        public virtual Color CouleurTitreSecondaire => Color.FromArgb(40, 74, 122);
-        public virtual Color CouleurTexteLabel => Color.FromArgb(55, 71, 95);
+        public virtual Color CouleurTitrePrincipal => Color.FromArgb(51, 51, 51);
+        public virtual Color CouleurTitreSecondaire => Color.FromArgb(51, 51, 51);
+        public virtual Color CouleurTexteLabel => Color.FromArgb(51, 51, 51);
 
         // Tailles de police
         public virtual float TaillePoliceTitrePrincipal => 22f;
@@ -37,7 +39,7 @@ namespace jeu_de_point
         // Padding et marges
         public virtual int PaddingCarte => 34;
         public virtual int PaddingCarteChargement => 30;
-        public virtual int MargeEntreBoutons => 12;
+        public virtual int MargeEntreBoutons => 16;
         public virtual int MargeBoutonHautDroite => 18;
         public virtual int MargeBoutonHaut => 18;
         public virtual int EspacementBoutonsPartie => 10;
@@ -48,59 +50,55 @@ namespace jeu_de_point
         public virtual Size TailleBoutonValider => new(170, 48);
         public virtual Size TailleBoutonOuvrir => new(280, 44);
         public virtual Size TailleBoutonSupprimer => new(200, 38);
-        public virtual Size TailleBoutonPartie => new(170, 36);
-        public virtual Size TailleBoutonChargerPartie => new(150, 36);
+        public virtual Size TailleBoutonPartie => new(190, 40);
+        public virtual Size TailleBoutonChargerPartie => new(190, 40);
 
         // Tailles des composants
         public virtual int LargeurInputGridLines => 170;
         public virtual Size TailleListeParties => new(560, 260);
 
         // Bordures
-        public virtual int EpaisseurBordureBouton => 0;
-        public virtual BorderStyle StyleBordureCarte => BorderStyle.FixedSingle;
-        public virtual int RayonBordureBouton => 0;
+        public virtual int EpaisseurBordureBouton => 1;
+        public virtual BorderStyle StyleBordureCarte => BorderStyle.None;
+        public virtual int RayonBordureBouton => 6;
 
         // Disposition
         public virtual bool CentrerBoutonsMenu => true;
         public virtual int LargeurSupplementaireBoutonMenu => 90;
 
         // Position des boutons en jeu (en bas a droite par defaut)
-        public virtual bool BoutonsPartieEnBas => true;
-        public virtual FlowDirection DirectionBoutonsPartie => FlowDirection.LeftToRight;
+        public virtual bool BoutonsPartieEnBas => false;
+        public virtual FlowDirection DirectionBoutonsPartie => FlowDirection.TopDown;
 
         // HUD (informations en jeu)
-        public virtual int HudMargeGauche => 12;
-        public virtual int HudMargeHaut => 12;
-        public virtual int HudEspacementBlocs => 8;
-        public virtual float HudTaillePolice => 10.5f;
-        public virtual int HudPaddingHorizontal => 12;
-        public virtual int HudPaddingVertical => 6;
+        public virtual int HudMargeGauche => 20;
+        public virtual int HudMargeHaut => 20;
+        public virtual int HudEspacementBlocs => 10;
+        public virtual float HudTaillePolice => 11f;
+        public virtual int HudPaddingHorizontal => 16;
+        public virtual int HudPaddingVertical => 10;
         public virtual float HudEpaisseurBordure => 1.6f;
-        public virtual Color[] HudCouleursFond => [
-            Color.FromArgb(226, 240, 255),
-            Color.FromArgb(234, 246, 236),
-            Color.FromArgb(255, 241, 222)
-        ];
+        public virtual Color[] HudCouleursFond => [Color.White, Color.White, Color.White];
         public virtual Color[] HudCouleursBordure => [
-            Color.FromArgb(49, 112, 194),
-            Color.FromArgb(62, 145, 95),
-            Color.FromArgb(198, 128, 34)
+            Color.FromArgb(226, 232, 240),
+            Color.FromArgb(226, 232, 240),
+            Color.FromArgb(226, 232, 240)
         ];
 
         // Scores
-        public virtual float ScoreTaillePolice => 16f;
-        public virtual int ScoreEspacementJoueurs => 24;
+        public virtual float ScoreTaillePolice => 19f;
+        public virtual int ScoreEspacementJoueurs => 30;
 
         // Canon
         public virtual float CanonTaillePoliceY => 9f;
-        public virtual int CanonLargeur => 20;
-        public virtual int CanonEspacement => 20;
+        public virtual int CanonLargeur => 22;
+        public virtual int CanonEspacement => 14;
         public virtual float CanonEpaisseurIndicateur => 3f;
         public virtual float CanonEpaisseurBordure => 2f;
-        public virtual int CanonOpaciteFond => 70;
+        public virtual int CanonOpaciteFond => 55;
 
         // Grille de jeu
-        public virtual int PaddingAutourGrille => 60;
+        public virtual int PaddingAutourGrille => 82;
     }
 
     public interface ITheme
@@ -110,6 +108,8 @@ namespace jeu_de_point
         Color CouleurFondConfiguration { get; }
         Color CouleurFondChargement { get; }
         Color CouleurFondCarte { get; }
+        Color CouleurTextePrincipal { get; }
+        Color CouleurLignesGrille { get; }
 
         // Couleurs des boutons
         Color CouleurBoutonPrimaire { get; }
