@@ -12,7 +12,7 @@ public sealed class Connexion
     {
         this.connectionString = connectionString
             ?? Environment.GetEnvironmentVariable("JEU_DE_POINT_DB")
-            ?? "Host=localhost;Port=5432;Database=jeu_de_point;Username=postgres;Password=admin";
+            ?? "Host=localhost;Port=5432;Database=jeu_de_point;Username=postgres;Password=sql";
     }
 
     public int CreerPartie(EtatPartieSauvegarde etat)
