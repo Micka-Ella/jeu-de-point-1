@@ -102,17 +102,63 @@ namespace jeu_de_point
 
         private void DessinerCanon(Graphics g, Rectangle rectCanon, Color couleur, int yGrille, float step, bool estGauche, Font fontCanon)
         {
-            using var brushCanon = new SolidBrush(Color.FromArgb(Theme.CanonOpaciteFond, couleur));
-            using var penCanon = new Pen(couleur, Theme.CanonEpaisseurBordure);
-            using var canonPath = CreerRectangleArrondi(rectCanon, 9f);
-            g.FillPath(brushCanon, canonPath);
+            using var canonPath = CreerRectangleArrondi(rectCanon, 10f);
+            using var fondCanon = new LinearGradientBrush(
+                rectCanon,
+                Color.FromArgb(58, 62, 70),
+                Color.FromArgb(34, 36, 42),
+                LinearGradientMode.Horizontal);
+            using var penCanon = new Pen(Color.FromArgb(20, 22, 27), Theme.CanonEpaisseurBordure);
+            g.FillPath(fondCanon, canonPath);
             g.DrawPath(penCanon, canonPath);
+
+            // Reflet central leger pour simuler la courbure d'un tuyau.
+            using (var reflet = new SolidBrush(Color.FromArgb(54, 255, 255, 255)))
+            {
+                int refletX = rectCanon.Left + (rectCanon.Width / 2) - 2;
+                g.FillRectangle(reflet, refletX, rectCanon.Top + 4, 4, rectCanon.Height - 8);
+            }
+
+            // Bagues metalliques en haut et en bas du tuyau.
+            using (var bagueFond = new SolidBrush(Color.FromArgb(70, 74, 84)))
+            using (var bagueBordure = new Pen(Color.FromArgb(28, 30, 36), 1f))
+            {
+                var bagueHaut = new Rectangle(rectCanon.Left + 2, rectCanon.Top + 7, rectCanon.Width - 4, 7);
+                var bagueBas = new Rectangle(rectCanon.Left + 2, rectCanon.Bottom - 14, rectCanon.Width - 4, 7);
+                g.FillRectangle(bagueFond, bagueHaut);
+                g.FillRectangle(bagueFond, bagueBas);
+                g.DrawRectangle(bagueBordure, bagueHaut);
+                g.DrawRectangle(bagueBordure, bagueBas);
+            }
 
             float y = rectCanon.Top + (yGrille * step);
             y = Math.Clamp(y, rectCanon.Top, rectCanon.Bottom);
 
-            using var penIndicateur = new Pen(couleur, Theme.CanonEpaisseurIndicateur);
+            using var penIndicateur = new Pen(Color.FromArgb(220, couleur), Theme.CanonEpaisseurIndicateur);
             g.DrawLine(penIndicateur, rectCanon.Left, y, rectCanon.Right, y);
+
+            // Embout du canon oriente vers la grille pour accentuer l'effet "tuyau".
+            int emboutLongueur = 16;
+            int emboutHauteur = 12;
+            int emboutY = (int)(y - (emboutHauteur / 2f));
+            int emboutX = estGauche ? rectCanon.Right - 1 : rectCanon.Left - emboutLongueur + 1;
+            var rectEmbout = new Rectangle(emboutX, emboutY, emboutLongueur, emboutHauteur);
+
+            using (var emboutPath = CreerRectangleArrondi(rectEmbout, 5f))
+            using (var emboutBrush = new LinearGradientBrush(rectEmbout, Color.FromArgb(66, 70, 78), Color.FromArgb(34, 36, 42), LinearGradientMode.Vertical))
+            using (var emboutPen = new Pen(Color.FromArgb(20, 22, 27), 1.2f))
+            {
+                g.FillPath(emboutBrush, emboutPath);
+                g.DrawPath(emboutPen, emboutPath);
+            }
+
+            float boucheX = estGauche ? rectEmbout.Right - 2f : rectEmbout.Left + 2f;
+            using (var boucheFond = new SolidBrush(Color.FromArgb(20, 22, 27)))
+            using (var boucheLumiere = new Pen(Color.FromArgb(80, 140, 150, 165), 1f))
+            {
+                g.FillEllipse(boucheFond, boucheX - 4f, y - 4f, 8f, 8f);
+                g.DrawEllipse(boucheLumiere, boucheX - 4f, y - 4f, 8f, 8f);
+            }
 
             float xPoint = estGauche ? rectCanon.Left - 10 : rectCanon.Right + 10;
             using var brushPoint = new SolidBrush(couleur);
@@ -148,6 +194,47 @@ namespace jeu_de_point
 
             using var brush = new SolidBrush(canon.Couleur);
             g.FillEllipse(brush, xProjectile - 5, y - 5, 10, 10);
+        }
+
+        public void DessinerHeaderIdentifiant(Graphics g, string identifiant, GeometrieGrille geo)
+        {
+            if (string.IsNullOrWhiteSpace(identifiant))
+            {
+                return;
+            }
+
+            using var fontHeader = new Font(baseFont.FontFamily, 16f, FontStyle.Bold);
+            using var fontSousTexte = new Font(baseFont.FontFamily, 9.5f, FontStyle.Regular);
+
+            SizeF tailleTexte = g.MeasureString(identifiant, fontHeader);
+            float chipW = Math.Max(230f, tailleTexte.Width + 46f);
+            float chipH = 68f;
+
+            float chipX = geo.StartX + ((geo.GridSize - chipW) / 2f);
+            float chipY = Math.Max(8f, geo.StartY - chipH - 14f);
+
+            using (var shadowPath = CreerRectangleArrondi(new RectangleF(chipX + 2f, chipY + 4f, chipW, chipH), 14f))
+            using (var shadowBrush = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
+            using (var cardPath = CreerRectangleArrondi(new RectangleF(chipX, chipY, chipW, chipH), 14f))
+            using (var cardBrush = new SolidBrush(Color.FromArgb(246, 250, 255)))
+            using (var cardPen = new Pen(Color.FromArgb(220, 230, 242), 1f))
+            {
+                g.FillPath(shadowBrush, shadowPath);
+                g.FillPath(cardBrush, cardPath);
+                g.DrawPath(cardPen, cardPath);
+            }
+
+            float texteX = chipX + ((chipW - tailleTexte.Width) / 2f);
+            float texteY = chipY + 11f;
+            using var brushTexte = new SolidBrush(Color.FromArgb(58, 66, 82));
+            g.DrawString(identifiant, fontHeader, brushTexte, texteX, texteY);
+
+            string sousTexte = "Identifiant";
+            SizeF tailleSousTexte = g.MeasureString(sousTexte, fontSousTexte);
+            float sousTexteX = chipX + ((chipW - tailleSousTexte.Width) / 2f);
+            float sousTexteY = texteY + tailleTexte.Height + 3f;
+            using var brushSousTexte = new SolidBrush(Color.FromArgb(120, Theme.CouleurTextePrincipal));
+            g.DrawString(sousTexte, fontSousTexte, brushSousTexte, sousTexteX, sousTexteY);
         }
 
         public void DessinerScores(Graphics g, Joueur[] joueurs, GeometrieGrille geo, Color foreColor)
