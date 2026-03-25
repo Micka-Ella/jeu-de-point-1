@@ -316,8 +316,7 @@ namespace jeu_de_point
             dessinateur.DessinerTerrain(e.Graphics, grille, geo);
             dessinateur.DessinerCanons(e.Graphics, canons, geo);
             dessinateur.DessinerAnimationTir(e.Graphics, animationTir, canons, geo);
-            dessinateur.DessinerHeaderIdentifiant(e.Graphics, "ETU003276", geo);
-            dessinateur.DessinerScores(e.Graphics, joueurs, geo, ForeColor);
+            dessinateur.DessinerHeaderIdentifiant(e.Graphics, "ETU003276", joueurs, geo);
             dessinateur.DessinerHUD(e.Graphics, JoueurCourant);
         }
 

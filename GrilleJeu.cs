@@ -202,7 +202,7 @@ namespace jeu_de_point
             int gridSize = Math.Max(100, Math.Min(usableWidth, usableHeight));
 
             int startX = (clientSize.Width - gridSize) / 2;
-            int startY = (clientSize.Height - gridSize) / 2;
+            int startY = ((clientSize.Height - gridSize) / 2) + 26;
 
             if (NombreLignes < 2)
             {

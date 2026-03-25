@@ -164,7 +164,7 @@ namespace jeu_de_point
             using var brushPoint = new SolidBrush(couleur);
             g.FillEllipse(brushPoint, xPoint - 6, y - 6, 12, 12);
 
-            string texte = $"Y: {yGrille}";
+            string texte = $"J: {yGrille}";
             SizeF tailleTexte = g.MeasureString(texte, fontCanon);
             float xTexte = estGauche ? rectCanon.Left - tailleTexte.Width - 18 : rectCanon.Right + 18;
             float yTexte = y - (tailleTexte.Height / 2f);
@@ -196,22 +196,28 @@ namespace jeu_de_point
             g.FillEllipse(brush, xProjectile - 5, y - 5, 10, 10);
         }
 
-        public void DessinerHeaderIdentifiant(Graphics g, string identifiant, GeometrieGrille geo)
+        public void DessinerHeaderIdentifiant(Graphics g, string identifiant, Joueur[] joueurs, GeometrieGrille geo)
         {
             if (string.IsNullOrWhiteSpace(identifiant))
             {
                 return;
             }
 
-            using var fontHeader = new Font(baseFont.FontFamily, 16f, FontStyle.Bold);
-            using var fontSousTexte = new Font(baseFont.FontFamily, 9.5f, FontStyle.Regular);
+            using var fontHeader = new Font(baseFont.FontFamily, 14f, FontStyle.Bold);
+            using var fontTag = new Font(baseFont.FontFamily, 7.8f, FontStyle.Bold);
+            using var fontScore = new Font(baseFont.FontFamily, 13f, FontStyle.Bold);
+            using var fontVs = new Font(baseFont.FontFamily, 10f, FontStyle.Bold);
 
             SizeF tailleTexte = g.MeasureString(identifiant, fontHeader);
-            float chipW = Math.Max(230f, tailleTexte.Width + 46f);
-            float chipH = 68f;
+            float chipW = Math.Max(260f, tailleTexte.Width + 56f);
+            float chipH = 102f;
 
-            float chipX = geo.StartX + ((geo.GridSize - chipW) / 2f);
-            float chipY = Math.Max(8f, geo.StartY - chipH - 14f);
+            RectangleF zoneVisible = g.VisibleClipBounds;
+            float margeDroite = 18f;
+            float margeHaut = 10f;
+            float chipX = zoneVisible.Right - chipW - margeDroite;
+            float chipY = margeHaut;
+            chipX = Math.Max(8f, chipX);
 
             using (var shadowPath = CreerRectangleArrondi(new RectangleF(chipX + 2f, chipY + 4f, chipW, chipH), 14f))
             using (var shadowBrush = new SolidBrush(Color.FromArgb(24, 0, 0, 0)))
@@ -225,16 +231,72 @@ namespace jeu_de_point
             }
 
             float texteX = chipX + ((chipW - tailleTexte.Width) / 2f);
-            float texteY = chipY + 11f;
+            float texteY = chipY + 9f;
             using var brushTexte = new SolidBrush(Color.FromArgb(58, 66, 82));
             g.DrawString(identifiant, fontHeader, brushTexte, texteX, texteY);
 
-            string sousTexte = "Identifiant";
-            SizeF tailleSousTexte = g.MeasureString(sousTexte, fontSousTexte);
-            float sousTexteX = chipX + ((chipW - tailleSousTexte.Width) / 2f);
-            float sousTexteY = texteY + tailleTexte.Height + 3f;
-            using var brushSousTexte = new SolidBrush(Color.FromArgb(120, Theme.CouleurTextePrincipal));
-            g.DrawString(sousTexte, fontSousTexte, brushSousTexte, sousTexteX, sousTexteY);
+            int scoreJ1 = joueurs.Length > 0 ? joueurs[0].Score : 0;
+            int scoreJ2 = joueurs.Length > 1 ? joueurs[1].Score : 0;
+
+            float blocY = texteY + tailleTexte.Height + 6f;
+            float blocH = 48f;
+            float colonneW = (chipW - 26f) / 3f;
+            float colonneX = chipX + 13f;
+
+            using (var grilleBloc = new Pen(Color.FromArgb(225, 233, 245), 1f))
+            using (var fondBloc = new SolidBrush(Color.White))
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    var cellule = new RectangleF(colonneX + (i * colonneW), blocY, colonneW, blocH);
+                    g.FillRectangle(fondBloc, cellule);
+                    g.DrawRectangle(grilleBloc, cellule.X, cellule.Y, cellule.Width, cellule.Height);
+                }
+            }
+
+            using var brushTag = new SolidBrush(Color.FromArgb(135, 146, 165));
+            using var brushVs = new SolidBrush(Color.FromArgb(92, 101, 118));
+            using var brushJ1 = new SolidBrush(joueurs.Length > 0 ? joueurs[0].Couleur : Color.FromArgb(224, 108, 117));
+            using var brushJ2 = new SolidBrush(joueurs.Length > 1 ? joueurs[1].Couleur : Color.FromArgb(74, 144, 226));
+
+            string tagJ1 = "J1";
+            string tagJ2 = "J2";
+            string texteVs = "VS";
+            string texteJ1 = scoreJ1.ToString();
+            string texteJ2 = scoreJ2.ToString();
+
+            DessinerCelluleScore(g, colonneX + (0 * colonneW), blocY, colonneW, blocH, tagJ1, texteJ1, fontTag, fontScore, brushTag, brushJ1);
+            DessinerCelluleScore(g, colonneX + (2 * colonneW), blocY, colonneW, blocH, tagJ2, texteJ2, fontTag, fontScore, brushTag, brushJ2);
+
+            SizeF tailleVs = g.MeasureString(texteVs, fontVs);
+            float vsX = colonneX + colonneW + ((colonneW - tailleVs.Width) / 2f);
+            float vsY = blocY + ((blocH - tailleVs.Height) / 2f);
+            g.DrawString(texteVs, fontVs, brushVs, vsX, vsY);
+        }
+
+        private void DessinerCelluleScore(
+            Graphics g,
+            float x,
+            float y,
+            float largeur,
+            float hauteur,
+            string tag,
+            string score,
+            Font fontTag,
+            Font fontScore,
+            Brush brushTag,
+            Brush brushScore)
+        {
+            SizeF tailleTag = g.MeasureString(tag, fontTag);
+            SizeF tailleScore = g.MeasureString(score, fontScore);
+
+            float tagX = x + ((largeur - tailleTag.Width) / 2f);
+            float tagY = y + 7f;
+            float scoreX = x + ((largeur - tailleScore.Width) / 2f);
+            float scoreY = tagY + tailleTag.Height + 3f;
+
+            g.DrawString(tag, fontTag, brushTag, tagX, tagY);
+            g.DrawString(score, fontScore, brushScore, scoreX, scoreY);
         }
 
         public void DessinerScores(Graphics g, Joueur[] joueurs, GeometrieGrille geo, Color foreColor)
