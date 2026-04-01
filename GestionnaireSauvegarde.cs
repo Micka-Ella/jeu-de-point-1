@@ -15,11 +15,15 @@ namespace jeu_de_point
             this.connexion = connexion;
         }
 
-        public bool CreerNouvellePartie(GrilleJeu grille, Joueur[] joueurs, Canon[] canons)
+        public bool CreerNouvellePartie(
+            GrilleJeu grille,
+            Joueur[] joueurs,
+            Canon[] canons,
+            Dictionary<int, Dictionary<(int Col, int Row), int>> pointsRecuperablesParJoueur)
         {
             try
             {
-                var etat = ConstruireEtat(grille, joueurs, canons, 0);
+                var etat = ConstruireEtat(grille, joueurs, canons, 0, pointsRecuperablesParJoueur);
                 partieCouranteId = connexion.CreerPartie(etat);
                 ordreAction = 0;
                 EnregistrerAction(0, "DEBUT_PARTIE", new Dictionary<string, object?>
@@ -38,7 +42,8 @@ namespace jeu_de_point
         }
 
         public void SauvegarderAction(int joueurIndex, string typeAction, Dictionary<string, object?> details,
-            GrilleJeu grille, Joueur[] joueurs, Canon[] canons, int indexJoueurCourant)
+            GrilleJeu grille, Joueur[] joueurs, Canon[] canons, int indexJoueurCourant,
+            Dictionary<int, Dictionary<(int Col, int Row), int>> pointsRecuperablesParJoueur)
         {
             if (partieCouranteId is null)
             {
@@ -47,7 +52,7 @@ namespace jeu_de_point
 
             try
             {
-                var etat = ConstruireEtat(grille, joueurs, canons, indexJoueurCourant);
+                var etat = ConstruireEtat(grille, joueurs, canons, indexJoueurCourant, pointsRecuperablesParJoueur);
                 connexion.MettreAJourEtatPartie(partieCouranteId.Value, etat);
 
                 ordreAction++;
@@ -102,7 +107,12 @@ namespace jeu_de_point
             connexion.SupprimerPartie(partieId);
         }
 
-        private EtatPartieSauvegarde ConstruireEtat(GrilleJeu grille, Joueur[] joueurs, Canon[] canons, int indexJoueurCourant)
+        private EtatPartieSauvegarde ConstruireEtat(
+            GrilleJeu grille,
+            Joueur[] joueurs,
+            Canon[] canons,
+            int indexJoueurCourant,
+            Dictionary<int, Dictionary<(int Col, int Row), int>> pointsRecuperablesParJoueur)
         {
             var points = new List<PointSauvegarde>();
             foreach (var point in grille.PointsPoses)
@@ -128,6 +138,26 @@ namespace jeu_de_point
                 CouleurArgb = l.Couleur.ToArgb()
             }).ToList();
 
+            var pointsRecuperables = new List<PointRecuperableSauvegarde>();
+            foreach (var (joueurIndex, pointsJoueur) in pointsRecuperablesParJoueur)
+            {
+                foreach (var (position, compteur) in pointsJoueur)
+                {
+                    if (compteur <= 0)
+                    {
+                        continue;
+                    }
+
+                    pointsRecuperables.Add(new PointRecuperableSauvegarde
+                    {
+                        Col = position.Col,
+                        Row = position.Row,
+                        JoueurIndex = joueurIndex,
+                        Compteur = compteur
+                    });
+                }
+            }
+
             return new EtatPartieSauvegarde
             {
                 PartieId = partieCouranteId ?? 0,
@@ -138,7 +168,8 @@ namespace jeu_de_point
                 CanonYJ1 = canons.Length > 0 ? canons[0].PositionY : 0,
                 CanonYJ2 = canons.Length > 1 ? canons[1].PositionY : 0,
                 Points = points,
-                Lignes = lignes
+                Lignes = lignes,
+                PointsRecuperables = pointsRecuperables
             };
         }
 

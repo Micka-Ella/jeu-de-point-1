@@ -137,7 +137,7 @@ namespace jeu_de_point
             grille.Reinitialiser(nombreLignes);
             InitialiserJoueurs();
 
-            sauvegarde.CreerNouvellePartie(grille, joueurs, canons);
+            sauvegarde.CreerNouvellePartie(grille, joueurs, canons, pointsRecuperablesParJoueur);
 
             etatEcran = EtatEcran.Partie;
             menuUI.AfficherEcran(etatEcran);
@@ -161,6 +161,7 @@ namespace jeu_de_point
 
                 InitialiserJoueurs();
                 sauvegarde.RestaurerEtat(etat, grille, joueurs, canons, out indexJoueurCourant);
+                RestaurerPointsRecuperables(etat.PointsRecuperables);
 
                 etatEcran = EtatEcran.Partie;
                 menuUI.AfficherEcran(etatEcran);
@@ -317,7 +318,35 @@ namespace jeu_de_point
         private void SauvegarderAction(string typeAction, Dictionary<string, object?> details)
         {
             sauvegarde.SauvegarderAction(indexJoueurCourant, typeAction, details,
-                grille, joueurs, canons, indexJoueurCourant);
+                grille, joueurs, canons, indexJoueurCourant, pointsRecuperablesParJoueur);
+        }
+
+        private void RestaurerPointsRecuperables(List<PointRecuperableSauvegarde> pointsRecuperables)
+        {
+            pointsRecuperablesParJoueur.Clear();
+            for (int i = 0; i < joueurs.Length; i++)
+            {
+                pointsRecuperablesParJoueur[i] = new Dictionary<(int Col, int Row), int>();
+            }
+
+            foreach (var point in pointsRecuperables)
+            {
+                if (point.JoueurIndex < 0 || point.JoueurIndex >= joueurs.Length || point.Compteur <= 0)
+                {
+                    continue;
+                }
+
+                var pointsJoueur = pointsRecuperablesParJoueur[point.JoueurIndex];
+                var position = (point.Col, point.Row);
+                if (!pointsJoueur.TryGetValue(position, out int compteurActuel))
+                {
+                    pointsJoueur[position] = point.Compteur;
+                }
+                else
+                {
+                    pointsJoueur[position] = compteurActuel + point.Compteur;
+                }
+            }
         }
 
         private void PoserPointEtEvaluerAlignement((int Col, int Row) position, Joueur joueur)
